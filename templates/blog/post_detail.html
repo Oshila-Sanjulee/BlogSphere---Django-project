@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% load blog_extras %}
+{% block title %}{{ post.title }} — BlogSphere{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Post Content -->
+        <div class="col-lg-8">
+            <article class="card mb-4">
+                {% if post.image %}
+                <img src="{{ post.image.url }}" class="card-img-top" style="max-height:400px;object-fit:cover;border-radius:12px 12px 0 0;" alt="{{ post.title }}">
+                {% endif %}
+                <div class="card-body p-4">
+                    <!-- Category & Meta -->
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        {% if post.category %}
+                        <a href="{{ post.category.get_absolute_url }}" class="badge-category">
+                            {{ post.category.name }}
+                        </a>
+                        {% endif %}
+                        <span class="text-muted small">
+                            <i class="bi bi-eye me-1"></i>{{ post.views }} views
+                        </span>
+                        <span class="text-muted small">
+                            <i class="bi bi-chat me-1"></i>{{ post.comments.count }} comments
+                        </span>
+                    </div>
+
+                    <h1 class="fw-bold mb-3">{{ post.title }}</h1>
+
+                    <!-- Author Info -->
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded">
+                        {% if post.author.profile.profile_picture %}
+                        <img src="{{ post.author.profile.profile_picture.url }}" class="avatar-lg" alt="{{ post.author.username }}">
+                        {% else %}
+                        <div class="avatar-lg bg-primary d-flex align-items-center justify-content-center text-white fs-3 fw-bold">
+                            {{ post.author.username|first|upper }}
+                        </div>
+                        {% endif %}
+                        <div>
+                            <a href="{% url 'author_profile' post.author.username %}" 
+                               class="text-decoration-none fw-bold fs-5 text-dark">
+                                {{ post.author.get_full_name|default:post.author.username }}
+                            </a>
+                            <div class="text-muted small">
+                                <i class="bi bi-calendar3 me-1"></i>Published {{ post.created_at|date:"F j, Y" }}
+                                {% if post.updated_at != post.created_at %}
+                                &nbsp;·&nbsp;<i class="bi bi-pencil me-1"></i>Updated {{ post.updated_at|date:"F j, Y" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="post-content" style="line-height:1.8; font-size:1.05rem;">
+                        {{ post.content|linebreaks }}
+                    </div>
+
+                    <!-- Author Actions -->
+                    {% if user == post.author %}
+                    <hr>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'post_update' post.pk %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil me-1"></i>Edit Post
+                        </a>
+                        <a href="{% url 'post_delete' post.pk %}" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-trash me-1"></i>Delete Post
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </article>
+
+            <!-- Comments Section -->
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h4 class="fw-bold mb-4">
+                        <i class="bi bi-chat-dots me-2 text-primary"></i>
+                        Comments ({{ post.comments.count }})
+                    </h4>
+
+                    <!-- Add Comment Form -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3">Leave a Comment</h6>
+                            <form method="post">
+                                {% csrf_token %}
+                                {% if not user.is_authenticated %}
+                                <div class="mb-3">
+                                    {{ comment_form.anonymous_name.label_tag }}
+                                    {{ comment_form.anonymous_name }}
+                                </div>
+                                {% endif %}
+                                <div class="mb-3">
+                                    {{ comment_form.content }}
+                                </div>
+                                <button type="submit" name="comment_submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-send me-1"></i>Post Comment
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Comments List -->
+                    {% for comment in comments %}
+                    <div class="comment-box">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <div class="avatar-sm bg-secondary d-flex align-items-center justify-content-center text-white fw-bold"
+                                 style="font-size:.9rem;">
+                                {{ comment.get_display_name|first|upper }}
+                            </div>
+                            <div>
+                                <span class="fw-semibold small">
+                                    {% if comment.author %}
+                                    <a href="{% url 'author_profile' comment.author.username %}" 
+                                       class="text-decoration-none text-dark">{{ comment.author.username }}</a>
+                                    {% else %}
+                                    {{ comment.anonymous_name|default:"Anonymous" }}
+                                    {% endif %}
+                                </span>
+                                <div class="text-muted" style="font-size:.72rem;">
+                                    {{ comment.created_at|date:"M d, Y · H:i" }}
+                                </div>
+                            </div>
+                        </div>
+                        <p class="mb-2">{{ comment.content|linebreaks }}</p>
+
+                        <!-- Replies -->
+                        {% for reply in comment.replies.all %}
+                        <div class="reply-box">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi bi-reply text-primary"></i>
+                                <span class="fw-semibold small">
+                                    {% if reply.author %}
+                                    <a href="{% url 'author_profile' reply.author.username %}"
+                                       class="text-decoration-none text-dark">{{ reply.author.username }}</a>
+                                    {% else %}
+                                    {{ reply.anonymous_name|default:"Anonymous" }}
+                                    {% endif %}
+                                </span>
+                                <span class="text-muted" style="font-size:.72rem;">{{ reply.created_at|date:"M d, Y · H:i" }}</span>
+                            </div>
+                            <p class="mb-0 small">{{ reply.content }}</p>
+                        </div>
+                        {% endfor %}
+
+                        <!-- Reply Form -->
+                        <details class="mt-2">
+                            <summary class="text-primary small" style="cursor:pointer;">
+                                <i class="bi bi-reply me-1"></i>Reply
+                            </summary>
+                            <form method="post" class="mt-2 ps-3">
+                                {% csrf_token %}
+                                {% with reply_forms|get_item:comment.id as rform %}
+                                {% if not user.is_authenticated %}
+                                <div class="mb-2">
+                                    {{ rform.anonymous_name }}
+                                </div>
+                                {% endif %}
+                                <div class="mb-2">{{ rform.content }}</div>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-send me-1"></i>Reply
+                                </button>
+                                {% endwith %}
+                            </form>
+                        </details>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-chat display-4"></i>
+                        <p class="mt-2">No comments yet. Be the first!</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <div class="sidebar-card">
+                {% if categories %}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-tags me-2 text-primary"></i>Categories</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for cat in categories %}
+                            <a href="{{ cat.get_absolute_url }}" class="badge-category">{{ cat.name }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="card">
+                    <div class="card-body text-center">
+                        <a href="{% url 'home' %}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-house me-1"></i>Back to Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Custom template filter workaround - get reply form by comment id
+</script>
+{% endblock %}

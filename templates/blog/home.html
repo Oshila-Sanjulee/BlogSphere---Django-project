@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}BlogSphere — Home{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="container text-center">
+        <h1 class="display-5 fw-bold mb-2"><i class="bi bi-journal-richtext me-3"></i>BlogSphere</h1>
+        <p class="lead opacity-90 mb-3">Discover ideas, stories, and perspectives</p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'post_create' %}" class="btn btn-light btn-lg px-4">
+            <i class="bi bi-plus-circle me-2"></i>Write a Post
+        </a>
+        {% else %}
+        <a href="{% url 'register' %}" class="btn btn-light btn-lg px-4 me-2">Get Started</a>
+        <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4">Sign In</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row">
+        <!-- Posts Grid -->
+        <div class="col-lg-8">
+            {% if posts %}
+            <div class="row row-cols-1 row-cols-md-2 g-4">
+                {% for post in posts %}
+                <div class="col">
+                    <div class="card h-100 post-card">
+                        {% if post.image %}
+                        <img src="{{ post.image.url }}" class="card-img-top" alt="{{ post.title }}">
+                        {% else %}
+                        <div class="card-img-placeholder">
+                            <i class="bi bi-file-text"></i>
+                        </div>
+                        {% endif %}
+                        <div class="card-body d-flex flex-column">
+                            {% if post.category %}
+                            <a href="{{ post.category.get_absolute_url }}" class="badge-category mb-2 d-inline-block">
+                                {{ post.category.name }}
+                            </a>
+                            {% endif %}
+                            <h5 class="card-title fw-bold">
+                                <a href="{{ post.get_absolute_url }}" class="text-decoration-none text-dark">
+                                    {{ post.title }}
+                                </a>
+                            </h5>
+                            <p class="card-text text-muted small flex-grow-1">
+                                {{ post.content|truncatewords:25 }}
+                            </p>
+                            <div class="d-flex align-items-center justify-content-between mt-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if post.author.profile.profile_picture %}
+                                    <img src="{{ post.author.profile.profile_picture.url }}" class="avatar-sm">
+                                    {% else %}
+                                    <div class="avatar-sm bg-primary d-flex align-items-center justify-content-center text-white">
+                                        {{ post.author.username|first|upper }}
+                                    </div>
+                                    {% endif %}
+                                    <div>
+                                        <a href="{% url 'author_profile' post.author.username %}" 
+                                           class="text-decoration-none fw-semibold small text-dark">
+                                            {{ post.author.username }}
+                                        </a>
+                                        <div class="text-muted" style="font-size:.72rem">
+                                            {{ post.created_at|date:"M d, Y" }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 text-muted small">
+                                    <span><i class="bi bi-eye me-1"></i>{{ post.views }}</span>
+                                    <span><i class="bi bi-chat me-1"></i>{{ post.comments.count }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                    <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-journal-x display-1 text-muted"></i>
+                <h3 class="mt-3 text-muted">No posts yet</h3>
+                {% if user.is_authenticated %}
+                <a href="{% url 'post_create' %}" class="btn btn-primary mt-3">
+                    <i class="bi bi-plus-circle me-2"></i>Write the First Post
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4 mt-4 mt-lg-0">
+            <div class="sidebar-card">
+                <!-- Search -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-search me-2 text-primary"></i>Search</h6>
+                        <form action="{% url 'search' %}" method="get" class="search-bar d-flex">
+                            <input class="form-control" type="text" name="query" placeholder="Search posts...">
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                {% if categories %}
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-tags me-2 text-primary"></i>Categories</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for cat in categories %}
+                            <a href="{{ cat.get_absolute_url }}" class="badge-category">
+                                {{ cat.name }}
+                                <span class="ms-1 opacity-75">({{ cat.posts.count }})</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
