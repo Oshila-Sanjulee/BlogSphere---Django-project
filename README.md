@@ -1,5 +1,5 @@
 # BlogSphere — Django Blog Application
-### ECU4311 Advanced Web Technology — Assignment 02
+
 
 A full-featured blog application built with **Django 4.2**, featuring user authentication, CRUD operations, comments/replies, search, and Bootstrap 5 styling.
 
